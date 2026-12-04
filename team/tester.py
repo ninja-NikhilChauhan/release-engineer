@@ -10,7 +10,7 @@ import team.browser_tools as tools
 from app_repo import APP_DIR, load, run_dir, running_app, save
 from loop import describe, run_agent, schema
 
-REASONING = "medium"                   # Week 3, 29 Nov: at "low" the tester lost the order of steps
+REASONING = "medium"                   # as in Week 3: at "low" the tester lost the order of steps
 
 TESTER_PROMPT = (
     "You are the tester in a release team, checking a new feature of a web app in a real browser before it "

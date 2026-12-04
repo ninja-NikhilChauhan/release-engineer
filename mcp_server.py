@@ -55,7 +55,7 @@ def build(ticket: int) -> str:
     plan = load(ticket, "plan")
     if plan is None:
         return "Error: plan the ticket first."
-    if plan.get("problems"):                     # 4 Dec rehearsal: a plan that failed its checks was built
+    if plan.get("problems"):                     # without this, a plan that failed its checks was built
         return f"Error: the plan for ticket #{ticket} did not pass its checks. A person must clear runs/{ticket} to start again."
     run_member(ticket, "builder")
     result = load(ticket, "build")

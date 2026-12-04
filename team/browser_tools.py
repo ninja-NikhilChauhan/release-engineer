@@ -1,7 +1,7 @@
 """The Week 3 tester's browser tools: navigate, click, type, read the page and take a screenshot, plus a second
 browser for a second person. Every action is recorded as a step, so a bug report's steps are what the tester
 did, not what it says it did. Buttons are named by their aria-label when they have one ("Add Bananas"), and
-text in a div or span counts too (30 Nov: the tester could not see a banner in a div)."""
+text in a div or span counts too (without that, the tester could not see a banner in a div)."""
 from pathlib import Path
 from urllib.parse import parse_qsl
 

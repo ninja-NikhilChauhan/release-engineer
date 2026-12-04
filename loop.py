@@ -12,7 +12,7 @@ MODEL = "openai/gpt-oss-120b"
 MAX_STEPS = 20                        # stop condition: most model calls per run
 TOKEN_BUDGET = 40_000                 # stop condition: most tokens per run
 MIN_SECONDS_BETWEEN_CALLS = 3
-MAX_WAIT_SECONDS = 120                # 30 Nov: a 64-second wait was the per-minute limit, not the daily one
+MAX_WAIT_SECONDS = 120                # a 64-second wait can still be the per-minute limit, not the daily one
 UNREADABLE = ("tool_use_failed", "output_parse_failed")
 
 
@@ -113,7 +113,7 @@ def run_agent(system, task, tools, schemas, compact=None, reasoning="low"):
         message = response.choices[0].message
         messages.append(assistant_message(message))
         if not message.tool_calls:
-            if not (message.content or "").strip():         # 29 Nov rehearsal: an empty reply ended a mission
+            if not (message.content or "").strip():         # without this, an empty reply ended a mission
                 messages.append({"role": "user", "content": "Your reply was empty. Carry on with the task, or "
                                  "if it is done, say what you found."})
                 continue

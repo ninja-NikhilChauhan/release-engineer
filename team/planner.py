@@ -19,8 +19,8 @@ PLAN_PROMPT = (
     "have not seen the app's data, so never add product names, numbers or examples the ticket does not give. "
     "The builder writes one new test file for the whole ticket, so no task is only about tests, and no task "
     "changes a file in tests/. Keep the plan as small as the ticket allows.")
-# 30 Nov rehearsal: without the last four sentences the planner invented "Milk is out of stock" (it has 60) and a
-# task that changed tests/conftest.py; the builder, the tester and the fixer all trusted the plan.
+# Without the last four sentences, the planner in our test runs invented "Milk is out of stock" (it has 60)
+# and a task that changed tests/conftest.py; the builder, the tester and the fixer all trusted the plan.
 
 TASK = {"type": "object", "additionalProperties": False, "required": ["title", "acceptance_criteria", "files", "new_files"],
         "properties": {

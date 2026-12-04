@@ -20,7 +20,7 @@ JOB = ["## Your job",
        "already. You may change the files the build order names, the app modules they use, and the pages.",
        "Never change an existing test or the sample data, and never write a test that depends on the order of "
        "things on a page."]
-# 30 Nov rehearsal: without the sample data and the ticket's examples, Mini Claude Code wrote vague tests, then
+# Without the sample data and the ticket's examples, Mini Claude Code in our test runs wrote vague tests, then
 # renamed a product in the sample data to make one pass, and ran out of tokens.
 
 
@@ -45,7 +45,7 @@ def brief(number, plan, task):
 def may_change(plan):
     """The files Mini Claude Code may change: the plan's files, the app modules they import (and theirs, and so
     on), and the page templates. The sample data and the existing tests are not among them.
-    30 Nov rehearsal: with only the plan's files, #214 could not save a promo code the plan forgot to place."""
+    With only the plan's files, #214 could not save a promo code the plan forgot to place."""
     files = {path for task in plan["tasks"] for path in task["files"] + task["new_files"]}
     waiting = [path for path in files if path.endswith(".py")]
     while waiting:
@@ -65,7 +65,7 @@ def may_change(plan):
 def run_mini_claude_code(task, finish_line, may_change=()):
     """Mini Claude Code, unattended (no run_python: nobody is there to approve it), in the app's folder. With
     may_change, it can change only those files (and add new tests). Returns how its run ended: its DONE or
-    STOPPED line, so a ticket says why a build stopped (4 Dec rehearsal: a daily limit read as a missing test)."""
+    STOPPED line, so a ticket says why a build stopped (without it, a daily limit read as a missing test)."""
     env = {**os.environ, "MCC_WORKDIR": str(APP_DIR), "MCC_UNATTENDED": "1", "MCC_MAY_CHANGE": ",".join(may_change)}
     ended = ""
     with subprocess.Popen([sys.executable, "-u", "-m", "team.mini_claude_code", task, *finish_line], cwd=HERE, env=env,
