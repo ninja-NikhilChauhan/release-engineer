@@ -64,9 +64,17 @@ def may_change(plan):
 
 def run_mini_claude_code(task, finish_line, may_change=()):
     """Mini Claude Code, unattended (no run_python: nobody is there to approve it), in the app's folder. With
-    may_change, it can change only those files (and add new tests)."""
+    may_change, it can change only those files (and add new tests). Returns how its run ended: its DONE or
+    STOPPED line, so a ticket says why a build stopped (4 Dec rehearsal: a daily limit read as a missing test)."""
     env = {**os.environ, "MCC_WORKDIR": str(APP_DIR), "MCC_UNATTENDED": "1", "MCC_MAY_CHANGE": ",".join(may_change)}
-    subprocess.run([sys.executable, "-u", "-m", "team.mini_claude_code", task, *finish_line], cwd=HERE, env=env)
+    ended = ""
+    with subprocess.Popen([sys.executable, "-u", "-m", "team.mini_claude_code", task, *finish_line], cwd=HERE, env=env,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as run:
+        for line in run.stdout:
+            print(line, end="", flush=True)              # the trace still goes to the builder's log as it happens
+            if line.startswith(("DONE", "STOPPED")):
+                ended = line.strip()
+    return ended
 
 
 def commit_all(message):
@@ -87,14 +95,15 @@ def build(number):
         allowed = may_change(plan)
         for task in range(1, len(plan["tasks"]) + 1):     # one run per task: a fresh, small conversation each time
             print(f"\n=== Task {task} of {len(plan['tasks'])}: {plan['tasks'][task - 1]['title']}", flush=True)
-            run_mini_claude_code(brief(number, plan, task), [test_file(plan, task), "tests"], allowed)
+            ended = run_mini_claude_code(brief(number, plan, task), [test_file(plan, task), "tests"], allowed) or ""
             passed, summary = tests_pass()
             commit_all(f"Ticket #{number}, task {task}: {plan['tasks'][task - 1]['title']}")
             made_test = (APP_DIR / test_file(plan, task)).exists()
             if not (passed and made_test):
                 where = f"task {task} of {len(plan['tasks'])}"
+                why = f" · Mini Claude Code stopped: {ended.removeprefix('STOPPED, NOT DONE: ')}" if ended.startswith("STOPPED") else ""
                 return {"status": "not built", "branch": branch, "tests_passed": 0,
-                        "summary": f"{where}: {summary}" if made_test else f"{where}: no {test_file(plan, task)}"}
+                        "summary": (f"{where}: {summary}" if made_test else f"{where}: no {test_file(plan, task)}") + why}
     finally:
         git("switch", "-q", "main")
     return {"status": "built", "branch": branch, "summary": summary, "tests_passed": passed_count(summary)}
