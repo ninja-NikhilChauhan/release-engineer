@@ -1,0 +1,62 @@
+# The ticket trigger: copy this file into Shipkit as .github/workflows/release.yml.
+# When a ticket gets the ship-it label, GitHub Actions runs the Release Engineer with no one at the keyboard.
+name: Release Engineer
+on:
+  issues:
+    types: [labeled]
+# session 10: permissions: write-all
+permissions: {}                                     # session 11: the token gets nothing unless a job asks for it
+jobs:
+  ship:
+    # session 10: if: github.event.label.name == 'ship-it'
+    # >>> session 11: run only for a ticket written by someone with access to the repository
+    if: >-
+      github.event.label.name == 'ship-it' &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association)
+    # <<< session 11
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency: ship-${{ github.event.issue.number }}
+    permissions:                                    # session 11
+      contents: write                               # session 11: push the ticket's branch
+      pull-requests: write                          # session 11: open the pull request
+      issues: write                                 # session 11: post each stage's status on the ticket
+      deployments: read                             # session 11: read the preview link Vercel reports
+    steps:
+      - name: Check out Shipkit
+        uses: actions/checkout@v7
+        with:
+          path: shipkit
+          fetch-depth: 0
+      - name: Check out the Release Engineer (your public repository)
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/release-engineer
+          path: release-engineer
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the team and Shipkit
+        run: |
+          pip install -r release-engineer/requirements.txt -r shipkit/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Ship the ticket
+        working-directory: release-engineer
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPO: ${{ github.repository }}
+          APP_DIR: ${{ github.workspace }}/shipkit
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: python release_engineer.py ${{ github.event.issue.number }}
+      - name: Keep the team's logs (download them from the run's Summary page)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: runs-ticket-${{ github.event.issue.number }}
+          path: release-engineer/runs/
+          if-no-files-found: ignore
