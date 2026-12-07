@@ -14,13 +14,14 @@ from pathlib import Path
 
 from app_repo import APP_DIR, app_env
 from groq import APIConnectionError, APIStatusError, BadRequestError, Groq, RateLimitError
+import free_tier
 
-client = Groq(max_retries=0)          # the SDK would retry twice on its own; we handle limits ourselves
+client = free_tier.Client()          # supplied provider fallback; the loop still handles per-minute waits
 MODEL = "openai/gpt-oss-120b"
 
 WORKDIR = Path(os.environ.get("MCC_WORKDIR", APP_DIR)).resolve()   # the only folder it may touch
 MAX_STEPS = 25                        # stop condition: most model calls per run
-TOKEN_BUDGET = 50_000                 # stop condition: most tokens per run (the free plan allows 200,000 a day)
+TOKEN_BUDGET = 75_000                 # bounded per-task allowance; the supplied client handles provider limits
 MIN_SECONDS_BETWEEN_CALLS = 3         # pacing: space out model calls
 MAX_WAIT_SECONDS = 120                # a longer wait usually means a daily limit: stop instead (a 64-second wait was not)
 OUTPUT_LIMIT = 2500                   # characters of test or run output sent back to the model

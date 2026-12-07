@@ -22,6 +22,7 @@ SYSTEM_PROMPT = (
     "close a ticket: the pipeline stops at the preview link, where a person decides. When preview_link has "
     "answered, reply with one line: the ticket's number and its preview link.")
 SERVER_NEEDS = ("GROQ_API_KEY", "GITHUB_TOKEN", "GITHUB_REPO", "APP_DIR", "RUNS_DIR", "RELEASE_LOCAL",  # session 11 (starter)
+                "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "FREE_TIER_START",  # session 11 (starter)
                 "PLAYWRIGHT_BROWSERS_PATH", "GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME",  # session 11 (starter)
                 "GIT_COMMITTER_EMAIL")  # session 11 (starter)
 

@@ -39,7 +39,13 @@ def brief(number, plan, task):
         lines += [f"   - {criterion}" for criterion in step["acceptance_criteria"]]
         lines.append(f"   Files: {', '.join(step['files'] + [f + ' (new)' for f in step['new_files']])}")
     job = [line.format(test_file=test_file(plan, task), task=task) for line in JOB]
-    return "\n".join(lines + [""] + job) + "\n"
+    context = ["", "## Existing test setup (provided, read-only)",
+               "These are the current repository files, supplied so you do not need to guess fixture names or "
+               "re-read them. add is an ordinary helper imported from conftest, not a pytest fixture."]
+    for path in ("tests/conftest.py", "tests/test_orders.py"):
+        if (APP_DIR / path).is_file():
+            context += [f"### {path}", "```python", (APP_DIR / path).read_text(), "```"]
+    return "\n".join(lines + [""] + job + context) + "\n"
 
 
 def may_change(plan):

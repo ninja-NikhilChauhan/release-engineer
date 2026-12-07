@@ -6,8 +6,9 @@ import time
 from groq import APIConnectionError, APIStatusError, BadRequestError, Groq, RateLimitError
 
 import app_repo  # noqa: F401  (loads .env)
+import free_tier
 
-client = Groq(max_retries=0)
+client = free_tier.Client()
 MODEL = "openai/gpt-oss-120b"
 MAX_STEPS = 20                        # stop condition: most model calls per run
 TOKEN_BUDGET = 40_000                 # stop condition: most tokens per run

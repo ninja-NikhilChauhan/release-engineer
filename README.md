@@ -16,7 +16,7 @@ The agents never merge to main, deploy to production or close a ticket. Vercel g
 ## Set up
 
 1. Python 3.12: `python3.12 -m venv venv && source venv/bin/activate` (Windows: `py -3.12 -m venv venv`, then `venv\Scripts\activate`), then `pip install -r requirements.txt` and, once, `python -m playwright install chromium`.
-2. Copy `.env.example` to `.env` and put your Groq key in it.
+2. Copy `.env.example` to `.env` and put your Groq key in it. The provided `free_tier.py` handles provider fallback. For larger Demo Day tickets, also configure `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` using your free Cloudflare Workers AI account. Without those settings, fallback uses the smaller Groq model; both Groq models can still reject an oversized request.
 3. Shipkit: on your instructor's Shipkit template, click **Use this template** and make a **public** repository named `shipkit` in your account. Clone it next to this folder, so the two sit side by side.
 
 ## Files
@@ -26,6 +26,7 @@ The agents never merge to main, deploy to production or close a ticket. Vercel g
 | `release_engineer.py` | The Release Engineer: starts the team's MCP server, gives its tools to the model, runs the agent loop |
 | `mcp_server.py` | The MCP server: your team as tools. Each tool runs one team member and posts its stage's status on the ticket |
 | `team/` | Your agents from Weeks 1 to 3, ready for runs with no one at the keyboard |
+| `free_tier.py` | Provided client that switches after a daily limit, or uses configured Cloudflare for an oversized Groq request; learners do not implement it |
 | `github_tools.py`, `app_repo.py`, `loop.py` | GitHub's API (Week 2), the app's folder and tests, and the agent loop (Weeks 1 to 3) |
 | `workflows/release.yml` | The ticket trigger, which you copy into Shipkit |
 | `tickets/` | The class tickets, to run on your laptop |
@@ -43,6 +44,7 @@ The agents never merge to main, deploy to production or close a ticket. Vercel g
 5. In your Shipkit repository:
    - Copy `workflows/release.yml` to `.github/workflows/release.yml`, write its TODO (the trigger), commit and push.
    - **Settings > Secrets and variables > Actions > New repository secret**: `GROQ_API_KEY`, with your key.
+   - If using Cloudflare fallback, add `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as Actions secrets too. The workflow passes them only to the agent runtime; generated application code/tests keep their separate harmless environment.
    - **Settings > Actions > General > Workflow permissions**: tick **Allow GitHub Actions to create and approve pull requests**.
    - **Issues > Labels > New label**: `ship-it`.
 6. On vercel.com (the free Hobby plan): **Add New > Project**, import your `shipkit` repository with the defaults. In the project's **Settings > Environment Variables**, add `SHIPKIT_PAYMENT_KEY` with a made-up value such as `pay_test_123`. It stands for a real secret, so never use one you use anywhere else.
