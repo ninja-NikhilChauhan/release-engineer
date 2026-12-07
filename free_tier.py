@@ -81,6 +81,9 @@ class Client:
         request = {**request, "model": MODELS[provider]}
         if provider != "cloudflare":
             return self.groq.chat.completions.create(**request)
+        # Workers AI otherwise defaults to 256 output tokens, truncating plans and tool-call arguments.
+        completion_limit = request.pop("max_completion_tokens", 4096)
+        request.setdefault("max_tokens", completion_limit)
         url = CLOUDFLARE_URL.format(account=self.account)
         try:
             response = self.http.post(url, json=request, headers={"Authorization": f"Bearer {self.token}"})

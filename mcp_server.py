@@ -35,7 +35,8 @@ def report(ticket, status):
 def plan_ticket(ticket: int) -> str:
     """Stage 2, the Scrum Master: plan the ticket as 1 to 3 tasks in build order, each with acceptance criteria
     and the files it changes. Posts the plan's status on the ticket."""
-    if load(ticket, "plan") is not None:      # one run per ticket: after a failure, a person decides what next
+    if load(ticket, "plan") is not None or (run_dir(ticket) / "ticket.txt").exists():
+        # ticket.txt also records an attempted plan whose member crashed before writing plan.json.
         return f"Error: ticket #{ticket} is already planned. A person must clear runs/{ticket} to start again."
     issue = github_tools.get_issue(ticket)
     # session 10: (run_dir(ticket) / "ticket.txt").write_text(f"{issue['title']}\n\n{issue['body']}")
