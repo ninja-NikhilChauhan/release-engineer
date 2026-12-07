@@ -281,6 +281,33 @@ def took(started, steps, tokens):
     return f"{steps} steps, {tokens:,} tokens, {seconds // 60}m {seconds % 60:02d}s"
 
 
+def compact(messages):
+    """Shorten what a newer result has replaced, so a long task fits Groq's free limit of about 8,000 tokens per
+    request: only the newest test run stays in full (older ones keep their result line), and only the newest read of
+    each file (older reads of the same file become a note). Without it, a Demo Day ticket's biggest task was stopped
+    by that limit at step 16 with two tests still failing. A file read once is never shortened."""
+    calls = {c["id"]: (c["function"]["name"], c["function"]["arguments"])
+             for m in messages if m["role"] == "assistant" for c in m.get("tool_calls", [])}
+    tests, reads = [], {}
+    for m in messages:
+        if m["role"] != "tool" or m["tool_call_id"] not in calls:
+            continue
+        name, arguments = calls[m["tool_call_id"]]
+        if name == "run_tests":
+            tests.append(m)
+        elif name == "read_file":
+            try:
+                reads.setdefault(json.loads(arguments or "{}").get("path", ""), []).append(m)
+            except (json.JSONDecodeError, AttributeError):
+                continue
+    for m in tests[:-1]:
+        if not m["content"].endswith("(an older test run, shortened)"):
+            m["content"] = f"{summary(m['content'])} (an older test run, shortened)"
+    for path, found in reads.items():
+        for m in found[:-1]:
+            m["content"] = f"(an older read of {path}, shortened: the newest read is further on)"
+
+
 def run_agent(task):
     started = time.monotonic()
     goal = f"{task}\n\nThe task is done when these tests pass: {' '.join(FINISH_LINE)}"
@@ -290,6 +317,7 @@ def run_agent(task):
     for step in range(1, MAX_STEPS + 1):
         if tokens_used >= TOKEN_BUDGET:
             return f"STOPPED, NOT DONE: token budget used up ({took(started, step - 1, tokens_used)})."
+        compact(messages)                       # shorten what a newer result has replaced
         try:
             resp = call_model(messages)
         except BadRequestError as e:
